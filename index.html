@@ -1443,7 +1443,7 @@ main::-webkit-scrollbar { display: none; }
           .withFailureHandler(function () { done([]); })
           .getFormInfo(b.name, S.sid);
       } else if (MODE === "fetch") {
-        fetch(ENDPOINT + "?api=staf&cawangan=" + encodeURIComponent(b.slug) + "&sid=" + encodeURIComponent(S.sid))
+        fetch(ENDPOINT + "?api=staf&cawangan=" + encodeURIComponent(b.slug) + "&imbas=" + encodeURIComponent(S.sid))
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (j) { done(j && j.ok ? j.staff : [], j && j.ok ? j.gift : null, j && j.ok ? j.review : ""); })
           .catch(function () { done([]); });
