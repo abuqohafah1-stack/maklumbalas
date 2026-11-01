@@ -402,6 +402,11 @@ main::-webkit-scrollbar { display: none; }
 .btn-gold:active { transform: scale(.98); }
 .gift-note { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-2); max-width: 36ch; }
 .gift-hint { margin: -6px 0 0; font-size: var(--fs-xs); color: var(--muted); }
+.review { width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 18px 18px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.review p { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-2); max-width: 34ch; }
+.review-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 20px; border-radius: var(--r-pill); background: #fff; color: #1f1f1f; font: 600 var(--fs-md)/1.2 var(--font-display); text-decoration: none; }
+.review-btn svg { width: 22px; height: 22px; flex: none; }
+.review-btn:active { transform: scale(.98); }
 .gift-pill-body { min-width: 0; }
 .gift-pill-body p { margin: 0; }
 .gift-peek {
@@ -711,6 +716,10 @@ main::-webkit-scrollbar { display: none; }
         <span class="ticket-code" id="ticketCode"></span>
         <span class="ticket-offer" id="ticketOffer"></span>
       </div>
+      <div class="review" id="review" hidden>
+        <p id="reviewP"></p>
+        <a class="review-btn" id="reviewBtn" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 14a6 6 0 0 1 0-3.9V7.5H3.1a10 10 0 0 0 0 9z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.5L6.4 10c.8-2.3 3-4 5.6-4z"/></svg><span id="reviewBtnT"></span></a>
+      </div>
       <p class="meta" id="demoDone" data-i18n="demoDone" hidden></p>
       <a class="site-link" href="https://sofwaharabicgrill.com" target="_blank" rel="noopener">sofwaharabicgrill.com</a>
     </section>
@@ -970,6 +979,10 @@ main::-webkit-scrollbar { display: none; }
       giftLostPNoLimit: "Terima kasih kerana menyertai cabutan. Cuba lagi pada kunjungan akan datang.",
       giftAlreadyH: "Anda sudah menyertai cabutan",
       giftAlreadyP: "Nombor ini sudah masuk cabutan dalam tempoh {days} hari. Cuba lagi mulai {next}.",
+      giftFullH: "Cabutan hari ini sudah penuh",
+      giftFullP: "Had cabutan harian di cawangan ini sudah dicapai. Maklum balas anda tetap diterima. Cuba lagi esok.",
+      reviewP: "Suka pengalaman anda? Ulasan di Google membantu lebih ramai keluarga menemui Sofwah {b}.",
+      reviewBtn: "Tinggalkan ulasan di Google",
       posterBranch: "Cawangan {b}",
       posterHi: "TAHNIAH!",
       posterHiName: "TAHNIAH, {name}!",
@@ -1103,6 +1116,10 @@ main::-webkit-scrollbar { display: none; }
       giftLostPNoLimit: "Thank you for taking part. Try again on your next visit.",
       giftAlreadyH: "You've already entered the draw",
       giftAlreadyP: "This number entered the draw within the last {days} days. Try again from {next}.",
+      giftFullH: "Today's draw is full",
+      giftFullP: "This branch has reached its daily draw limit. Your feedback has still been received. Try again tomorrow.",
+      reviewP: "Enjoyed your visit? A Google review helps more families find Sofwah {b}.",
+      reviewBtn: "Leave a Google review",
       posterBranch: "{b} branch",
       posterHi: "CONGRATULATIONS!",
       posterHiName: "CONGRATULATIONS, {name}!",
@@ -1166,7 +1183,7 @@ main::-webkit-scrollbar { display: none; }
     visitType: "", companion: "",
     staffList: [], staff: "", staffRating: 0, staffTags: [],
     phone: "", consent: false,
-    gift: null, giftOpened: false, poster: null, prizeImgP: null,
+    gift: null, giftOpened: false, poster: null, prizeImgP: null, review: "", lastBeacon: -1,
     startedAt: 0,
     sid: Math.random().toString(36).slice(2) + Date.now().toString(36),
     result: null
@@ -1409,10 +1426,12 @@ main::-webkit-scrollbar { display: none; }
     if (S.staff !== STAFF_OTHER) S.staff = "";
     renderStaff();
     if (!b) return;
-    var done = function (list, gift) {
+    var done = function (list, gift, review) {
       if (!S.branch || S.branch.slug !== b.slug) return;
       S.staffList = (Array.isArray(list) ? list : []).filter(function (x) { return typeof x === "string" && x.trim(); }).slice(0, 40);
       if (gift && typeof gift === "object") S.gift = normGift(gift);
+      S.review = safeImg(review);   // pautan https sahaja
+      if (S.step === DONE) prepDone();
       renderStaff();
       renderGiftTeasers();
       if (S.step === 8) prepStep8();
@@ -1420,13 +1439,13 @@ main::-webkit-scrollbar { display: none; }
     try {
       if (MODE === "gas") {
         google.script.run
-          .withSuccessHandler(function (r) { done(r && r.staff, r && r.gift); })
+          .withSuccessHandler(function (r) { done(r && r.staff, r && r.gift, r && r.review); })
           .withFailureHandler(function () { done([]); })
-          .getFormInfo(b.name);
+          .getFormInfo(b.name, S.sid);
       } else if (MODE === "fetch") {
-        fetch(ENDPOINT + "?api=staf&cawangan=" + encodeURIComponent(b.slug))
+        fetch(ENDPOINT + "?api=staf&cawangan=" + encodeURIComponent(b.slug) + "&sid=" + encodeURIComponent(S.sid))
           .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (j) { done(j && j.ok ? j.staff : [], j && j.ok ? j.gift : null); })
+          .then(function (j) { done(j && j.ok ? j.staff : [], j && j.ok ? j.gift : null, j && j.ok ? j.review : ""); })
           .catch(function () { done([]); });
       } else {
         done([], DEMO_GIFT);
@@ -1953,7 +1972,7 @@ main::-webkit-scrollbar { display: none; }
     if (!g || !g.status || isMinor()) { box.hidden = true; return; }
     box.hidden = false;
     var tt = t();
-    if (g.status === "already") S.giftOpened = true;
+    if (g.status === "already" || g.status === "full") S.giftOpened = true;
     $("#giftOpen").hidden = S.giftOpened;
     $("#giftResult").hidden = !S.giftOpened;
     var odds = g.odds || (S.gift && S.gift.odds) || 20;
@@ -1979,6 +1998,11 @@ main::-webkit-scrollbar { display: none; }
       $("#giftSaveT").textContent = tt.giftSave;
       $("#giftHint").textContent = tt.giftSaveHint;
       makePoster();
+    } else if (g.status === "full") {
+      $("#giftH").textContent = tt.giftFullH;
+      $("#giftP").textContent = tt.giftFullP;
+      $("#giftNote").textContent = "";
+      $("#giftPoster").hidden = true;
     } else if (g.status === "already") {
       $("#giftH").textContent = tt.giftAlreadyH;
       $("#giftP").textContent = fmt(tt.giftAlreadyP, { days: g.once || "", next: g.next || "" });
@@ -2361,7 +2385,26 @@ main::-webkit-scrollbar { display: none; }
       $("#ticket").hidden = true;
     }
     $("#demoDone").hidden = !r.demo;
+    var rv = $("#review");
+    if (S.review) {
+      $("#reviewP").textContent = fmt(t().reviewP, { b: b });
+      $("#reviewBtnT").textContent = t().reviewBtn;
+      $("#reviewBtn").href = S.review;
+      rv.hidden = false;
+    } else rv.hidden = true;
     prepGift();
+  }
+
+  /* Kadar sambutan: bila pelanggan tinggalkan borang separuh jalan, hantar langkah terakhir (tanpa data peribadi). */
+  function sendStepBeacon() {
+    if (S.step < 1 || S.step >= DONE || sending || S.result) return;
+    if (S.lastBeacon === S.step) return;
+    S.lastBeacon = S.step;
+    var body = { kind: "langkah", sid: S.sid, step: S.step };
+    try {
+      if (MODE === "fetch" && navigator.sendBeacon) navigator.sendBeacon(ENDPOINT, JSON.stringify(body));
+      else if (MODE === "gas") google.script.run.withFailureHandler(function () {}).logStep(body);
+    } catch (e) {}
   }
 
   function contactState() {
@@ -2643,7 +2686,9 @@ main::-webkit-scrollbar { display: none; }
     $("#giftOpen").addEventListener("click", openGift);
     $("#giftSave").addEventListener("click", savePoster);
     ["pointerdown", "touchend", "click"].forEach(function (ev) { document.addEventListener(ev, unlockAudio, true); });
+    window.addEventListener("pagehide", sendStepBeacon);
     document.addEventListener("visibilitychange", function () {
+      if (document.hidden) sendStepBeacon();
       if (!AU.ctx) return;
       try { if (document.hidden) AU.ctx.suspend(); else if (AU.on) AU.ctx.resume(); } catch (e) {}
     });
