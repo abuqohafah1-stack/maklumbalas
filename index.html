@@ -878,7 +878,7 @@ main::-webkit-scrollbar { display: none; }
   ];
   var STAFF_OTHER = "__lain__";
   // Contoh tetapan cabutan untuk mod preview (borang dibuka tanpa Apps Script). Tetapan sebenar datang dari tab Tetapan.
-  /* Gambar hadiah dihoskan bersama borang (maklumbalas.sofwah.my/hadiah/01.png …).
+  /* Gambar hadiah dihoskan bersama borang (maklumbalas.sofwah.my/hadiah/01.webp …; PNG kekal sebagai sandaran).
      Senarai sebenar datang dari tab Senarai Hadiah; senarai ini hanya untuk mod pratonton. */
   var GIFT_IMG = "https://maklumbalas.sofwah.my/hadiah/";
   var DEMO_PRIZES = ["Free Iced Tea O", "Free Rose Syrup", "Free Mojito Verdant Kiwi", "Free Mojito Golden Peach", "Free Ice Cream",
@@ -887,7 +887,7 @@ main::-webkit-scrollbar { display: none; }
     "Free Add-on Chicken (Size 1/8 pcs)", "Free Add-on Extra Rice", "Free Mushroom Soup", "Free Mini Chicken Chip",
     "Free Chicken Wings", "Beef Daqooz", "Fries & Beef", "Free Crystal Garden"];
   var DEMO_GIFT = { on: true, odds: 20, valid: 30, once: 30, bm: "hadiah", en: "a gift",
-    prizes: DEMO_PRIZES.map(function (n, i) { return { name: n, img: GIFT_IMG + (i < 9 ? "0" : "") + (i + 1) + ".png" }; }) };
+    prizes: DEMO_PRIZES.map(function (n, i) { return { name: n, img: GIFT_IMG + (i < 9 ? "0" : "") + (i + 1) + ".webp" }; }) };
 
   var T = {
     bm: {
@@ -1888,7 +1888,7 @@ main::-webkit-scrollbar { display: none; }
     if (g.prizes.length > 1) return "";
     return g.prizes.length === 1 ? g.prizes[0].name : giftName(g);
   }
-  function smallImg(u) { return String(u).replace(/(\/hadiah\/\d+)\.png$/, "$1-s.png"); }
+  function smallImg(u) { return String(u).replace(/(\/hadiah\/\d+)\.(png|webp)$/, "$1-s.$2"); }
   function prizeImgEl(u) {
     var im = document.createElement("img");
     im.crossOrigin = "anonymous"; im.alt = ""; im.decoding = "async";
