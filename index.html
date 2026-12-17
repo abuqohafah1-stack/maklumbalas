@@ -213,10 +213,11 @@ main::-webkit-scrollbar { display: none; }
   mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%), linear-gradient(to right, transparent 0%, #000 13%, #000 87%, transparent 100%);
   mask-composite: intersect; }
 .shop.ready { opacity: 1; }
-.shop img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; transform: scale(1.05); animation: shopkb 20s ease-in-out infinite alternate; }
+.shop img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; opacity: 0; transform: scale(1.04); transition: opacity 1.6s var(--ease); }
+.shop img.on { opacity: 1; animation: shopkb 9s ease-out forwards; }
 .shop::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(115% 95% at 50% 38%, rgba(11,11,13,0) 42%, rgba(11,11,13,.62) 100%), linear-gradient(to bottom, rgba(11,11,13,.28), rgba(11,11,13,0) 32%); }
-@keyframes shopkb { to { transform: scale(1.13) translate(-1.6%, -1.2%); } }
+@keyframes shopkb { from { transform: scale(1.04); } to { transform: scale(1.14) translate(-1.5%, -1%); } }
 .has-shop .hero { width: min(34vw, 128px); margin-top: -76px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.55)); }
 .has-shop.has-picker .hero { width: min(28vw, 108px); margin-top: -64px; }
 .has-shop .hero-ar { font-size: 1.02rem; }
@@ -538,7 +539,7 @@ main::-webkit-scrollbar { display: none; }
   <main id="main">
     <!-- 0 · Welcome -->
     <section class="step" id="s0" aria-labelledby="welcomeTitle">
-      <figure class="shop" id="shopPhoto" hidden aria-hidden="true"><img alt="" decoding="async"></figure>
+      <figure class="shop" id="shopPhoto" hidden aria-hidden="true"></figure>
       <div class="hero" aria-hidden="true">
         <svg viewBox="0 0 100 100">
           <defs>
@@ -2371,21 +2372,40 @@ main::-webkit-scrollbar { display: none; }
     $("#brandBranchName").textContent = S.branch ? S.branch.name : "";
     syncShopPhoto();
   }
-  // Gambar premis cawangan di muka depan (dihoskan bersama borang).
+  // Suasana dalam kedai di muka depan: tayangan slaid perlahan (gambar dihoskan bersama borang).
   var SHOP_IMG = "https://maklumbalas.sofwah.my/cawangan/";
+  var SHOP_SHOTS = ["suasana-dewan", "suasana-lampu", "suasana-kaunter"];
+  var shopTimer = 0, shopIdx = 0;
   function syncShopPhoto() {
-    var sh = $("#shopPhoto"), img = sh.querySelector("img"), slug = S.branch ? S.branch.slug : "";
-    if (sh.getAttribute("data-slug") !== slug) {
-      sh.setAttribute("data-slug", slug);
-      sh.classList.remove("ready");
-      if (slug) {
-        img.onload = function () { sh.classList.add("ready"); };
-        img.onerror = function () { sh.hidden = true; $("#s0").classList.remove("has-shop"); };
-        img.src = SHOP_IMG + slug + ".webp";
-      }
-    }
-    sh.hidden = !slug;
-    $("#s0").classList.toggle("has-shop", !!slug);
+    var sh = $("#shopPhoto");
+    if (sh.getAttribute("data-init")) return;
+    sh.setAttribute("data-init", "1");
+    var imgs = SHOP_SHOTS.map(function (name) {
+      var im = document.createElement("img");
+      im.alt = ""; im.decoding = "async";
+      sh.appendChild(im);
+      return im;
+    });
+    var first = imgs[0];
+    first.onload = function () {
+      sh.hidden = false;
+      $("#s0").classList.add("has-shop");
+      first.classList.add("on");
+      requestAnimationFrame(function () { sh.classList.add("ready"); });
+      var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (still) return;
+      shopTimer = setInterval(function () {
+        if (S.step !== 0 || document.hidden) return;
+        var next = imgs[(shopIdx + 1) % imgs.length];
+        if (!next.complete || !next.naturalWidth) return;
+        imgs[shopIdx].classList.remove("on");
+        void next.offsetWidth;
+        next.classList.add("on");
+        shopIdx = (shopIdx + 1) % imgs.length;
+      }, 6000);
+    };
+    first.onerror = function () { sh.hidden = true; };
+    imgs.forEach(function (im, i) { im.src = SHOP_IMG + SHOP_SHOTS[i] + ".webp"; });
   }
   function prepStep5() {
     var low = S.overall > 0 && S.overall <= 3;
