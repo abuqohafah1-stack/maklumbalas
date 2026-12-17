@@ -206,6 +206,21 @@ main::-webkit-scrollbar { display: none; }
 /* ---------- Welcome ---------- */
 .hero { position: relative; width: min(62vw, 228px); max-width: 100%; aspect-ratio: 1; margin: 2px auto 4px; display: grid; place-items: center; transition: width .3s var(--ease); }
 .has-picker .hero { width: min(40vw, 150px); }
+/* Gambar cawangan: pudar ke latar (vignette), zum perlahan, logo bertindih di bawah */
+.shop { position: relative; margin: -6px 0 0; height: clamp(178px, 31vh, 268px); overflow: hidden; opacity: 0; transition: opacity .7s var(--ease);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%), linear-gradient(to right, transparent 0%, #000 13%, #000 87%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%), linear-gradient(to right, transparent 0%, #000 13%, #000 87%, transparent 100%);
+  mask-composite: intersect; }
+.shop.ready { opacity: 1; }
+.shop img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; transform: scale(1.05); animation: shopkb 20s ease-in-out infinite alternate; }
+.shop::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(115% 95% at 50% 38%, rgba(11,11,13,0) 42%, rgba(11,11,13,.62) 100%), linear-gradient(to bottom, rgba(11,11,13,.28), rgba(11,11,13,0) 32%); }
+@keyframes shopkb { to { transform: scale(1.13) translate(-1.6%, -1.2%); } }
+.has-shop .hero { width: min(34vw, 128px); margin-top: -76px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.55)); }
+.has-shop.has-picker .hero { width: min(28vw, 108px); margin-top: -64px; }
+.has-shop .hero-ar { font-size: 1.02rem; }
+@media (prefers-reduced-motion: reduce) { .shop img { animation: none; } }
 .hero svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .hf-a { stop-color: var(--red); stop-opacity: .75; }
 .hf-b { stop-color: var(--red); stop-opacity: 0; }
@@ -523,6 +538,7 @@ main::-webkit-scrollbar { display: none; }
   <main id="main">
     <!-- 0 · Welcome -->
     <section class="step" id="s0" aria-labelledby="welcomeTitle">
+      <figure class="shop" id="shopPhoto" hidden aria-hidden="true"><img alt="" decoding="async"></figure>
       <div class="hero" aria-hidden="true">
         <svg viewBox="0 0 100 100">
           <defs>
@@ -825,7 +841,8 @@ main::-webkit-scrollbar { display: none; }
   ];
   var FIRST = [
     { v: "Ya", bm: "Ya, pertama kali", en: "Yes, first time" },
-    { v: "Tidak", bm: "Tidak, pernah datang", en: "No, I've been before" }
+    { v: "Kali ke-2", bm: "Ini kali ke-2", en: "This is my 2nd visit" },
+    { v: "3 kali atau lebih", bm: "Sudah 3 kali atau lebih", en: "3 times or more" }
   ];
   var FREQ = [
     { v: "Seminggu sekali atau lebih", bm: "Seminggu sekali atau lebih", en: "Weekly or more" },
@@ -848,8 +865,8 @@ main::-webkit-scrollbar { display: none; }
     { v: "Lain-lain", bm: "Lain-lain", en: "Other" }
   ];
   var VISIT = [
-    { v: "Makan di sini", en: "Dined in" },
-    { v: "Bungkus", en: "Takeaway" },
+    { v: "Makan di sini", bm: "Dine-in", en: "Dine-in" },
+    { v: "Bungkus", bm: "Take Away", en: "Take away" },
     { v: "Delivery", en: "Delivery" }
   ];
   var COMPANION = [
@@ -925,7 +942,7 @@ main::-webkit-scrollbar { display: none; }
       photoError: "Gambar ini tidak dapat dibaca. Cuba gambar lain dalam format JPG atau PNG.",
       q6: "Sedikit tentang anda",
       age: "Umur anda",
-      firstVisit: "Ini kunjungan pertama anda ke Sofwah?",
+      firstVisit: "Anda pertama kali berkunjung ke Sofwah?",
       freq: "Berapa kerap anda datang ke Sofwah?",
       sourceReq: "Bagaimana anda mula kenal Sofwah? Pilih semua yang berkenaan.",
       sourceOpt: "Bagaimana anda mula kenal Sofwah? (pilihan)",
@@ -1062,7 +1079,7 @@ main::-webkit-scrollbar { display: none; }
       photoError: "This photo couldn't be read. Try another photo in JPG or PNG format.",
       q6: "A little about you",
       age: "Your age",
-      firstVisit: "Is this your first visit to Sofwah?",
+      firstVisit: "Is this your first time at Sofwah?",
       freq: "How often do you come to Sofwah?",
       sourceReq: "How did you first hear about Sofwah? Choose all that apply.",
       sourceOpt: "How did you first hear about Sofwah? (optional)",
@@ -1401,7 +1418,7 @@ main::-webkit-scrollbar { display: none; }
     makeGroup($("#ageChips"), AGE, { get: function () { return S.age; }, set: function (v) { S.age = v; } });
     makeGroup($("#firstChips"), FIRST, {
       get: function () { return S.firstVisit; },
-      set: function (v) { S.firstVisit = v; if (v !== "Tidak") { S.freq = ""; freqGroup.sync(); } },
+      set: function (v) { S.firstVisit = v; S.freq = ""; freqGroup.sync(); },
       after: syncAboutYou
     });
     var freqGroup = makeGroup($("#freqChips"), FREQ, { get: function () { return S.freq; }, set: function (v) { S.freq = v; } });
@@ -1410,7 +1427,7 @@ main::-webkit-scrollbar { display: none; }
     makeGroup($("#companionChips"), COMPANION, { get: function () { return S.companion; }, set: function (v) { S.companion = S.companion === v ? "" : v; } });
   }
   function syncAboutYou() {
-    $("#freqGroup").hidden = S.firstVisit !== "Tidak";
+    $("#freqGroup").hidden = true;   // kekerapan kini dari pilihan 'kali ke-2' / '3 kali atau lebih'
     $("#sourceLegend").textContent = S.firstVisit === "Ya" ? t().sourceReq : t().sourceOpt;
   }
 
@@ -1547,64 +1564,58 @@ main::-webkit-scrollbar { display: none; }
     syncStaffStars();
   }
 
-  /* ================= SOUND: upbeat jazz generated on the phone + answer chimes =================
-     Nothing is downloaded and nothing is copyrighted: an original, positive swing tune in F major is
-     composed live with Web Audio: walking bass, electric piano, brushes on the ride cymbal, and a
-     vibraphone melody that comes and goes. Starts only after the customer taps; one button mutes it all. */
+  /* ================= SOUND: muzik nasyid Arab yang tenang, dijana di telefon + bunyi jawapan =================
+     Tiada fail dimuat turun dan tiada hak cipta: lagu asli dalam maqam Hijaz (D) digubah secara langsung dengan
+     Web Audio: string lembut, petikan oud, rebana daf perlahan dan melodi seruling ney. Bermula hanya selepas
+     pelanggan menekan; satu butang untuk senyap. */
   var AU = { ctx: null, master: null, music: null, sfx: null, wet: null, verb: null, echo: null, noise: null, ep: null, vib: null,
              on: true, timer: 0, nextT: 0, plan: [], forms: 0, fadeTimer: 0, offTimer: 0 };
   try { AU.on = localStorage.getItem("sfw_sound") !== "0"; } catch (e) {}
-  var MUSIC_LEVEL = 0.36;               // soft background: about -25 dBFS RMS on a phone
-  var BPM = 108, BEAT = 60 / BPM, BAR = 4 * BEAT, SWING = 0.64;   // swung eighths: the "and" lands 64% into the beat
+  var MUSIC_LEVEL = 0.6;                // soft background: about -25 dBFS RMS on a phone
+  var BPM = 84, BEAT = 60 / BPM, BAR = 4 * BEAT, SWING = 0.5;   // tenang, lurus (tanpa swing)
   function mhz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
   function pickOne(a) { return a[Math.floor(Math.random() * a.length)]; }
-  function bt(p) { var b = Math.floor(p), f = p - b; return (b + (f >= 0.5 ? SWING : f)) * BEAT; }   // beat position → seconds
-  // Chords: bass root (MIDI), third (3 = minor, 4 = major) and a rootless electric-piano voicing (MIDI).
+  function bt(p) { return p * BEAT; }
+  // Maqam Hijaz pada D (D Eb F# G A Bb C). Kord: akar bes (MIDI) + suara string (MIDI).
   var CH = {
-    F:    { r: 41, t: 4, v: [57, 60, 64, 67] },   // Fmaj9
-    Dm:   { r: 38, t: 3, v: [53, 57, 60, 64] },   // Dm9
-    Am:   { r: 45, t: 3, v: [55, 60, 64, 71] },   // Am9
-    D9:   { r: 38, t: 4, v: [54, 60, 64, 69] },   // D9
-    D7b9: { r: 38, t: 4, v: [54, 60, 63, 69] },   // D7(b9)
-    Gm:   { r: 43, t: 3, v: [58, 62, 65, 69] },   // Gm9
-    C13:  { r: 36, t: 4, v: [58, 62, 64, 69] },   // C13
-    Bb:   { r: 46, t: 4, v: [57, 60, 62, 65] },   // Bbmaj9
-    Bbm6: { r: 46, t: 3, v: [61, 65, 67, 72] }    // Bbm6/9
+    D:  { r: 38, v: [57, 62, 66, 69] },
+    Gm: { r: 43, v: [55, 58, 62, 67] },
+    Cm: { r: 36, v: [55, 60, 63, 67] },
+    Eb: { r: 39, v: [55, 58, 63, 67] }
   };
-  var PROG_A = [["F"], ["Am", "D9"], ["Gm"], ["C13"], ["F"], ["Bb"], ["Am", "D7b9"], ["Gm", "C13"]];
-  var PROG_B = [["Bb"], ["Bbm6"], ["Am"], ["D9"], ["Gm"], ["C13"], ["F", "Dm"], ["Gm", "C13"]];
-  // Original vibraphone tune, bar by bar: [beat position (.5 = swung "and"), MIDI note, length in beats]
+  var PROG_A = ["D", "D", "Gm", "Gm", "Cm", "Eb", "D", "D"];
+  var PROG_B = ["Gm", "Gm", "D", "D", "Cm", "Eb", "D", "D"];
+  // Melodi asli seruling ney, bar demi bar: [rentak, nota MIDI, panjang dalam rentak]
   var MEL_A = [
-    [[0, 69, 1.5], [1.5, 72, 0.5], [2, 76, 1], [3, 74, 0.5], [3.5, 72, 0.5]],
-    [[0, 76, 1.5], [1.5, 74, 0.5], [2, 78, 1], [3, 76, 0.5], [3.5, 74, 0.5]],
-    [[0, 74, 1], [1, 77, 1], [2, 81, 1.5], [3.5, 79, 0.5]],
-    [[0, 76, 2.5]],
-    [[0.5, 72, 0.5], [1, 77, 1], [2, 81, 1], [3, 79, 0.5], [3.5, 77, 0.5]],
-    [[0, 74, 1.5], [1.5, 77, 0.5], [2, 81, 1.5], [3.5, 79, 0.5]],
-    [[0, 79, 1], [1, 76, 1], [2, 78, 0.5], [2.5, 81, 0.5], [3, 84, 1]],
-    [[0, 82, 1], [1, 81, 0.5], [1.5, 79, 0.5], [2, 76, 1], [3, 72, 1]]
+    [[0, 74, 2], [2, 75, 1], [3, 74, 1]],
+    [[0, 72, 1], [1, 70, 1], [2, 69, 2]],
+    [[0, 70, 1.5], [1.5, 72, 0.5], [2, 74, 1], [3, 72, 1]],
+    [[0, 70, 1], [1, 69, 1], [2, 67, 2]],
+    [[0, 67, 1], [1, 69, 1], [2, 70, 1], [3, 72, 1]],
+    [[0, 75, 2], [2, 74, 1], [3, 72, 1]],
+    [[0, 70, 1], [1, 69, 0.5], [1.5, 67, 0.5], [2, 66, 1], [3, 67, 1]],
+    [[0, 69, 3.5]]
   ];
   var MEL_B = [
-    [[0, 77, 1], [1, 81, 1], [2, 84, 2]],
-    [[0, 85, 1.5], [1.5, 84, 0.5], [2, 82, 1], [3, 79, 1]],
-    [[0, 84, 1.5], [1.5, 81, 0.5], [2, 79, 1], [3, 76, 1]],
-    [[0, 78, 1], [1, 81, 1], [2, 84, 1], [3, 86, 1]],
-    [[0, 82, 1.5], [1.5, 81, 0.5], [2, 77, 1], [3, 74, 1]],
-    [[0, 76, 1], [1, 79, 1], [2, 82, 1], [3, 81, 1]],
-    [[0, 81, 2], [2, 77, 1], [3, 74, 1]],
-    [[0, 79, 1], [1, 82, 0.5], [1.5, 81, 0.5], [2, 79, 1], [3, 76, 1]]
+    [[0, 79, 2], [2, 78, 1], [3, 75, 1]],
+    [[0, 74, 1], [1, 75, 1], [2, 74, 2]],
+    [[0, 78, 1.5], [1.5, 79, 0.5], [2, 81, 2]],
+    [[0, 79, 1], [1, 78, 1], [2, 75, 1], [3, 74, 1]],
+    [[0, 72, 2], [2, 75, 1], [3, 74, 1]],
+    [[0, 72, 1], [1, 70, 1], [2, 67, 2]],
+    [[0, 70, 1], [1, 69, 1], [2, 67, 1], [3, 66, 1]],
+    [[0, 74, 3.5]]
   ];
-  // One chorus = A (tune) · A (piano takes over) · B (tune climbs) · A (tune); the very first time, two bars of groove lead in.
+  // Satu pusingan: A (ney) · A (oud sahaja) · B (ney naik) · A (ney); kali pertama, 2 bar pengenalan string + daf.
   function buildForm() {
     var bars = [];
-    var add = function (prog, mel, busy) { prog.forEach(function (ch, i) { bars.push({ ch: ch, mel: mel ? mel[i] : null, busy: busy, end: i === prog.length - 1 }); }); };
-    if (!AU.forms) bars.push({ ch: ["F"], mel: null, busy: false, end: false }, { ch: ["Gm", "C13"], mel: null, busy: false, end: true });
+    var add = function (prog, mel, oud) { prog.forEach(function (ch, i) { bars.push({ ch: ch, mel: mel ? mel[i] : null, oud: oud, end: i === prog.length - 1 }); }); };
+    if (!AU.forms) bars.push({ ch: "D", mel: null, oud: false, end: false, intro: true }, { ch: "D", mel: null, oud: true, end: true, intro: true });
     add(PROG_A, MEL_A, false);
-    add(PROG_A, Math.random() < 0.3 ? MEL_A : null, true);
+    add(PROG_A, null, true);
     add(PROG_B, MEL_B, false);
-    add(PROG_A, MEL_A, false);
+    add(PROG_A, MEL_A, true);
     AU.forms++;
-    bars.forEach(function (b, i) { b.next = bars[i + 1] ? bars[i + 1].ch[0] : "F"; });
     return bars;
   }
   function audioReady() {
@@ -1672,35 +1683,17 @@ main::-webkit-scrollbar { display: none; }
     o.connect(g); g.connect(dest);
     o.start(at); o.stop(at + dur + 0.05);
   }
-  // Upright bass: plucked triangle with a little second harmonic so it carries on a phone speaker.
+  // Bes lembut: akar pada rentak 1 dan 3.
   function bassNote(m, at, dur) {
-    var c = AU.ctx, f = mhz(m);
-    var o = c.createOscillator(), o2 = c.createOscillator(), g2 = c.createGain(), lp = c.createBiquadFilter(), g = c.createGain();
-    o.type = "triangle"; o2.type = "sine";
-    o.frequency.setValueAtTime(f, at); o2.frequency.setValueAtTime(f * 2, at);
-    g2.gain.value = 0.5;
-    lp.type = "lowpass"; lp.frequency.setValueAtTime(1100, at); lp.frequency.exponentialRampToValueAtTime(620, at + 0.22);
+    var c = AU.ctx, o = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain();
+    o.type = "triangle"; o.frequency.setValueAtTime(mhz(m), at);
+    lp.type = "lowpass"; lp.frequency.value = 520;
     g.gain.setValueAtTime(0.0001, at);
-    g.gain.exponentialRampToValueAtTime(0.3, at + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.13, at + 0.2);
+    g.gain.exponentialRampToValueAtTime(0.22, at + 0.03);
     g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-    o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(AU.music);
-    o.start(at); o2.start(at); o.stop(at + dur + 0.05); o2.stop(at + dur + 0.05);
+    o.connect(lp); lp.connect(g); g.connect(AU.music);
+    o.start(at); o.stop(at + dur + 0.05);
   }
-  function near(m, to) { while (m - to > 6) m -= 12; while (to - m > 6) m += 12; return m; }
-  // Walking bass: root on beat 1, chord tones, then a step or half step into the next bar's root.
-  function walk(chs, t0, next) {
-    var a = chs[0], b = chs[1], notes = [a.r];
-    if (b) notes.push(a.r + pickOne([a.t, 7]), b.r);
-    else notes.push(a.r + pickOne([2, a.t]), a.r + pickOne([7, 9]));
-    var target = near(CH[next].r, notes[2]);
-    notes.push(target + pickOne([-1, 1, -2]));
-    notes.forEach(function (m, i) {
-      while (m > 55) m -= 12; while (m < 33) m += 12;
-      bassNote(m, t0 + i * BEAT, BEAT * 0.94);
-    });
-  }
-  // Brushes on the ride ("ding, ding-ga-ding, ding-ga"), hi-hat on 2 and 4, a feathered kick, a brush flick at phrase ends.
   function noiseHit(at, dur, peak, freq, type, q) {
     var c = AU.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     s.buffer = AU.noise;
@@ -1711,79 +1704,98 @@ main::-webkit-scrollbar { display: none; }
     s.connect(f); f.connect(g); g.connect(AU.music);
     s.start(at, Math.random() * 1.5); s.stop(at + dur + 0.05);
   }
-  function kick(at, peak) {
+  // Daf (rebana): "dum" dalam yang lembut, "tek" di tepi kulit, dan desir loceng.
+  function doum(at, peak) {
     var c = AU.ctx, o = c.createOscillator(), g = c.createGain();
     o.type = "sine";
-    o.frequency.setValueAtTime(120, at); o.frequency.exponentialRampToValueAtTime(52, at + 0.11);
+    o.frequency.setValueAtTime(95, at); o.frequency.exponentialRampToValueAtTime(58, at + 0.16);
     g.gain.setValueAtTime(0.0001, at);
-    g.gain.exponentialRampToValueAtTime(peak, at + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.24);
-    o.connect(g); g.connect(AU.music); o.start(at); o.stop(at + 0.28);
+    g.gain.exponentialRampToValueAtTime(peak, at + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.42);
+    o.connect(g); g.connect(AU.music); o.start(at); o.stop(at + 0.46);
   }
-  function drums(t0, end) {
-    [0, 1, 1.5, 2, 3, 3.5].forEach(function (p) {
-      var off = p % 1 > 0, accent = p === 1 || p === 3;
-      noiseHit(t0 + bt(p), off ? 0.16 : 0.42, (accent ? 0.11 : off ? 0.06 : 0.08) * (0.85 + Math.random() * 0.3), 6800, "bandpass", 0.7);
+  function tek(at, peak) {
+    noiseHit(at, 0.07, peak, 2600, "bandpass", 1.2);
+    noiseHit(at, 0.22, peak * 0.35, 9000, "highpass");
+  }
+  function daf(t0, end, soft) {
+    var k = soft ? 0.55 : 1;
+    doum(t0, 0.16 * k); tek(t0 + bt(0.5), 0.035 * k); tek(t0 + bt(1.5), 0.05 * k);
+    doum(t0 + bt(2), 0.12 * k); tek(t0 + bt(3), 0.055 * k);
+    if (end) { tek(t0 + bt(3.5), 0.04 * k); tek(t0 + bt(3.75), 0.03 * k); }
+  }
+  // String lembut: dua gergaji sedikit sumbang melalui penapis hangat, masuk dan keluar perlahan.
+  function padBus() {
+    if (AU.pad) return AU.pad;
+    var c = AU.ctx, lp = c.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = 1500; lp.Q.value = 0.4;
+    AU.pad = c.createGain(); AU.pad.gain.value = 1;
+    AU.pad.connect(lp); lp.connect(AU.music);
+    return AU.pad;
+  }
+  function strings(ch, at, dur, level) {
+    var c = AU.ctx, bus = padBus();
+    ch.v.forEach(function (m, i) {
+      [-7, 7].forEach(function (cents) {
+        var o = c.createOscillator(), g = c.createGain();
+        o.type = "sawtooth"; o.frequency.setValueAtTime(mhz(m), at); o.detune.setValueAtTime(cents, at);
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(0.011 * level, at + 0.7);
+        g.gain.setValueAtTime(0.011 * level, at + Math.max(0.75, dur - 0.5));
+        g.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.6);
+        o.connect(g); g.connect(bus); o.start(at); o.stop(at + dur + 0.7);
+      });
     });
-    [1, 3].forEach(function (p) { noiseHit(t0 + bt(p), 0.05, 0.06, 8500, "highpass"); });
-    kick(t0, 0.09); kick(t0 + bt(2), 0.06);
-    if (end) noiseHit(t0 + bt(3.5), 0.3, 0.08, 2400, "bandpass", 0.6);
   }
-  // Electric piano (FM "tine" sound): one note.
-  function epNote(m, at, dur, vel) {
-    var c = AU.ctx, f = mhz(m);
-    var car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), g = c.createGain();
-    car.type = "sine"; mod.type = "sine";
-    car.frequency.setValueAtTime(f, at); mod.frequency.setValueAtTime(f, at);
-    mg.gain.setValueAtTime(f * 1.5, at);
-    mg.gain.exponentialRampToValueAtTime(f * 0.22, at + 0.45);
-    mod.connect(mg); mg.connect(car.frequency);
-    var pk = 0.05 * vel, hold = Math.max(0.05, Math.min(dur, 0.9));
+  // Oud: petikan pendek yang cerah lalu cepat redup.
+  function oud(m, at, peak) {
+    var c = AU.ctx, f = mhz(m), o = c.createOscillator(), o2 = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain();
+    o.type = "sawtooth"; o2.type = "triangle";
+    o.frequency.setValueAtTime(f, at); o2.frequency.setValueAtTime(f * 1.003, at);
+    lp.type = "lowpass"; lp.Q.value = 2;
+    lp.frequency.setValueAtTime(3200, at); lp.frequency.exponentialRampToValueAtTime(700, at + 0.25);
     g.gain.setValueAtTime(0.0001, at);
-    g.gain.exponentialRampToValueAtTime(pk, at + 0.006);
-    g.gain.exponentialRampToValueAtTime(pk * 0.35, at + hold);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + Math.max(dur, hold) + 0.25);
-    car.connect(g); g.connect(AU.ep);
-    car.start(at); mod.start(at);
-    car.stop(at + Math.max(dur, hold) + 0.3); mod.stop(at + Math.max(dur, hold) + 0.3);
+    g.gain.exponentialRampToValueAtTime(peak, at + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.6);
+    o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(AU.music);
+    o.start(at); o2.start(at); o.stop(at + 0.65); o2.stop(at + 0.65);
   }
-  function hit(ch, at, beats) {
-    var vel = 0.8 + Math.random() * 0.2;
-    ch.v.forEach(function (m, i) { epNote(m, at + i * 0.007, beats * BEAT, vel * (i === ch.v.length - 1 ? 1.1 : 1)); });
+  function oudLine(ch, t0) {
+    var r = ch.r + 24, v = ch.v;
+    var pat = pickOne([
+      [[0, r], [1, v[1] + 12], [1.5, v[2] + 12], [2, r + 7], [3, v[2] + 12], [3.5, v[1] + 12]],
+      [[0, r], [0.5, r + 12], [1.5, v[2] + 12], [2.5, v[1] + 12], [3, r + 7]],
+      [[0, r], [1, r + 7], [2, v[2] + 12], [2.5, v[1] + 12], [3, r + 12]]
+    ]);
+    pat.forEach(function (p) { var m = p[1]; while (m > 79) m -= 12; oud(m, t0 + bt(p[0]), 0.05); });
   }
-  // Piano comping: a few swung rhythms; busier when the piano has the tune to itself.
-  function comp(chs, t0, busy) {
-    var pats;
-    if (chs.length === 2) {
-      pats = [[[0, 0, 1.6], [1, 2, 1.6]], [[0, 0, 0.8], [0, 1.5, 0.4], [1, 2, 1.5]], [[0, 0, 1.4], [1, 2.5, 1.2]]];
-    } else if (busy) {
-      pats = [[[0, 0, 0.8], [0, 1.5, 0.5], [0, 2.5, 1.2]], [[0, 0.5, 0.5], [0, 1.5, 0.5], [0, 3, 0.8]], [[0, 0, 1], [0, 1.5, 0.4], [0, 2, 0.4], [0, 3.5, 0.5]]];
-    } else {
-      pats = [[[0, 0, 3.2]], [[0, 0, 1.2], [0, 1.5, 2]], [[0, 0.5, 1], [0, 2.5, 1.2]]];
-    }
-    pickOne(pats).forEach(function (h) { hit(chs[h[0]], t0 + bt(h[1]), h[2]); });
-  }
-  // Vibraphone: bright bar tone with a short strike partial, ringing on through the motor vibrato.
-  function vibe(m, at, beats) {
-    var c = AU.ctx, f = mhz(m), len = Math.max(0.7, Math.min(2.4, beats * BEAT + 0.9));
+  // Seruling ney: nada bernafas, masuk dari bawah sedikit, getaran lambat yang datang kemudian.
+  function ney(m, at, beats) {
+    var c = AU.ctx, f = mhz(m), len = beats * BEAT;
     var o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), g2 = c.createGain();
-    o.type = "sine"; o2.type = "sine";
-    o.frequency.setValueAtTime(f, at); o2.frequency.setValueAtTime(f * 4, at);
+    var vib = c.createOscillator(), vd = c.createGain();
+    o.type = "sine"; o2.type = "triangle";
+    o.frequency.setValueAtTime(f * 0.985, at); o.frequency.exponentialRampToValueAtTime(f, at + 0.09);
+    o2.frequency.setValueAtTime(f * 2, at);
+    vib.frequency.value = 5.2; vd.gain.setValueAtTime(0, at); vd.gain.linearRampToValueAtTime(f * 0.012, at + Math.min(0.5, len * 0.6));
+    vib.connect(vd); vd.connect(o.frequency);
     g.gain.setValueAtTime(0.0001, at);
-    g.gain.exponentialRampToValueAtTime(0.11, at + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + len);
-    g2.gain.setValueAtTime(0.0001, at);
-    g2.gain.exponentialRampToValueAtTime(0.03, at + 0.003);
-    g2.gain.exponentialRampToValueAtTime(0.0001, at + 0.22);
-    o.connect(g); o2.connect(g2); g.connect(AU.vib); g2.connect(AU.vib);
-    o.start(at); o2.start(at); o.stop(at + len + 0.05); o2.stop(at + 0.27);
+    g.gain.exponentialRampToValueAtTime(0.085, at + 0.09);
+    g.gain.setValueAtTime(0.075, at + Math.max(0.1, len - 0.12));
+    g.gain.exponentialRampToValueAtTime(0.0001, at + len + 0.25);
+    g2.gain.value = 0.12;
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(AU.vib);
+    noiseHit(at, Math.min(0.5, len), 0.012, f * 2, "bandpass", 3);   // desir nafas
+    o.start(at); o2.start(at); vib.start(at);
+    o.stop(at + len + 0.3); o2.stop(at + len + 0.3); vib.stop(at + len + 0.3);
   }
   function playBar(b, t0) {
-    var chs = b.ch.map(function (k) { return CH[k]; });
-    walk(chs, t0, b.next);
-    drums(t0, b.end);
-    comp(chs, t0, b.busy);
-    if (b.mel) b.mel.forEach(function (n) { vibe(n[1], t0 + bt(n[0]), n[2]); });
+    var ch = CH[b.ch];
+    strings(ch, t0, BAR, b.intro ? 0.8 : 1);
+    if (!b.intro || b.oud) { bassNote(ch.r, t0, BEAT * 1.8); bassNote(ch.r + 7, t0 + bt(2), BEAT * 1.6); }
+    daf(t0, b.end, !!b.intro || !b.mel);
+    if (b.oud) oudLine(ch, t0);
+    if (b.mel) b.mel.forEach(function (n) { ney(n[1], t0 + bt(n[0]), n[2]); });
   }
   function scheduleMusic() {
     var c = AU.ctx;
@@ -1822,20 +1834,20 @@ main::-webkit-scrollbar { display: none; }
     tone(AU.sfx, mhz(m) * 4, at, 0.2, peak * 0.22, "sine", 0.003);
     tone(AU.wet, mhz(m), at, 0.9, peak * 0.5, "sine", 0.004);
   }
-  var SFX_NOTES = [77, 79, 81, 84, 86];   // rating 1..5 → F G A C D: higher rating, higher note
+  var SFX_NOTES = [79, 81, 82, 84, 86];   // rating 1..5 → G A Bb C D (maqam Hijaz): rating tinggi, nada tinggi
   function sfx(kind, v) {
     if (!AU.on || !AU.ctx || AU.ctx.state !== "running") return;
     var at = AU.ctx.currentTime + 0.01;
     try {
       if (kind === "tap") { tone(AU.sfx, 1396.91, at, 0.08, 0.05); tone(AU.sfx, 2093, at, 0.05, 0.015); }
       else if (kind === "rate") chime(SFX_NOTES[Math.max(0, Math.min(4, v - 1))], at, 0.1);
-      else if (kind === "next") { chime(81, at, 0.06); chime(84, at + 0.1, 0.06); }
+      else if (kind === "next") { chime(81, at, 0.06); chime(86, at + 0.1, 0.06); }
       else if (kind === "back") { tone(AU.sfx, mhz(84), at, 0.12, 0.045); tone(AU.sfx, mhz(81), at + 0.07, 0.14, 0.04); }
-      else if (kind === "done") { [77, 81, 84, 88].forEach(function (m, i) { chime(m, at + i * 0.13, 0.09); }); }
-      else if (kind === "open") { [76, 77, 79, 81, 84, 86].forEach(function (m, i) { chime(m, at + i * 0.06, 0.035); }); }
+      else if (kind === "done") { [74, 78, 81, 86].forEach(function (m, i) { chime(m, at + i * 0.13, 0.09); }); }
+      else if (kind === "open") { [74, 75, 78, 79, 81, 86].forEach(function (m, i) { chime(m, at + i * 0.06, 0.035); }); }
       else if (kind === "win") {
-        [77, 81, 84, 88, 89].forEach(function (m, i) { chime(m, at + i * 0.11, 0.1); });
-        chime(93, at + 0.66, 0.06);
+        [74, 78, 81, 86, 87].forEach(function (m, i) { chime(m, at + i * 0.11, 0.1); });
+        chime(90, at + 0.66, 0.06);
       }
       else if (kind === "lose") { chime(84, at, 0.06); chime(81, at + 0.24, 0.05); }
       else if (kind === "error") { tone(AU.sfx, 220, at, 0.14, 0.07, "triangle"); tone(AU.sfx, 196, at + 0.16, 0.18, 0.07, "triangle"); }
@@ -2357,6 +2369,23 @@ main::-webkit-scrollbar { display: none; }
     $("#s0").classList.toggle("has-picker", showPick);
     $("#brandBranch").hidden = !S.branch;
     $("#brandBranchName").textContent = S.branch ? S.branch.name : "";
+    syncShopPhoto();
+  }
+  // Gambar premis cawangan di muka depan (dihoskan bersama borang).
+  var SHOP_IMG = "https://maklumbalas.sofwah.my/cawangan/";
+  function syncShopPhoto() {
+    var sh = $("#shopPhoto"), img = sh.querySelector("img"), slug = S.branch ? S.branch.slug : "";
+    if (sh.getAttribute("data-slug") !== slug) {
+      sh.setAttribute("data-slug", slug);
+      sh.classList.remove("ready");
+      if (slug) {
+        img.onload = function () { sh.classList.add("ready"); };
+        img.onerror = function () { sh.hidden = true; $("#s0").classList.remove("has-shop"); };
+        img.src = SHOP_IMG + slug + ".webp";
+      }
+    }
+    sh.hidden = !slug;
+    $("#s0").classList.toggle("has-shop", !!slug);
   }
   function prepStep5() {
     var low = S.overall > 0 && S.overall <= 3;
@@ -2448,7 +2477,7 @@ main::-webkit-scrollbar { display: none; }
         break;
       case 6:
         need = (S.age ? 0 : 1) + (S.firstVisit ? 0 : 1) +
-          (S.firstVisit === "Tidak" && !S.freq ? 1 : 0) +
+          0 +
           (S.firstVisit === "Ya" && !S.source.length ? 1 : 0);
         ok = need === 0;
         if (!ok) text = fmt(tt.needAnswers, { n: need });
@@ -2528,8 +2557,8 @@ main::-webkit-scrollbar { display: none; }
       comment: $("#comment").value.trim(),
       photo: S.photo,
       age: S.age,
-      firstVisit: S.firstVisit,
-      freq: S.firstVisit === "Tidak" ? S.freq : "",
+      firstVisit: S.firstVisit === "Ya" ? "Ya" : (S.firstVisit ? "Tidak" : ""),
+      freq: S.firstVisit && S.firstVisit !== "Ya" ? S.firstVisit : "",
       source: S.source.slice(),
       visitType: S.visitType,
       companion: S.companion,
