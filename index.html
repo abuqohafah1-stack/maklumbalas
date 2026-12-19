@@ -1459,9 +1459,9 @@ main::-webkit-scrollbar { display: none; }
         google.script.run
           .withSuccessHandler(function (r) { done(r && r.staff, r && r.gift, r && r.review); })
           .withFailureHandler(function () { done([]); })
-          .getFormInfo(b.name, S.sid);
+          .getFormInfo(b.name, KIOSK.on ? "" : S.sid);
       } else if (MODE === "fetch") {
-        fetch(ENDPOINT + "?api=staf&cawangan=" + encodeURIComponent(b.slug) + "&imbas=" + encodeURIComponent(S.sid))
+        fetch(ENDPOINT + "?api=staf&cawangan=" + encodeURIComponent(b.slug) + (KIOSK.on ? "" : "&imbas=" + encodeURIComponent(S.sid)))
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (j) { done(j && j.ok ? j.staff : [], j && j.ok ? j.gift : null, j && j.ok ? j.review : ""); })
           .catch(function () { done([]); });
@@ -2590,6 +2590,8 @@ main::-webkit-scrollbar { display: none; }
       phone: phone,
       consent: !!(phone && S.consent),
       durationSec: S.startedAt ? Math.round((Date.now() - S.startedAt) / 1000) : 0,
+      mode: KIOSK.on ? "ipad" : "qr",
+      dev: deviceId(),
       hp: $("#website").value
     };
   }
@@ -2713,6 +2715,65 @@ main::-webkit-scrollbar { display: none; }
     updateBar();
   }
 
+  /* ================= MOD iPAD (KIOS) ================= */
+  // ?mod=ipad : iPad di kaunter. Reset sendiri bila tiada sentuhan atau selepas hantar; jawapan ditag "iPad".
+  var KIOSK = { on: false, last: Date.now(), doneAt: 0, timer: 0, bar: null };
+  var KIOSK_IDLE_WARN = 75, KIOSK_IDLE_RESET = 90, KIOSK_DONE_RESET = 20;
+  function deviceId() {
+    var k = "sfw_dev", id = "";
+    try { id = localStorage.getItem(k) || ""; } catch (e) {}
+    if (!/^[a-z0-9-]{8,32}$/.test(id)) {
+      id = (KIOSK.on ? "ipad-" : "") + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+      try { localStorage.setItem(k, id); } catch (e) {}
+    }
+    return id;
+  }
+  function kioskText(key, n) {
+    var bm = { idle: "Masih di sana? Skrin akan kembali ke permulaan dalam {n} saat. Sentuh skrin untuk teruskan.", done: "Terima kasih. Skrin akan kembali ke permulaan dalam {n} saat." };
+    var en = { idle: "Still there? Returning to the start in {n}s. Tap the screen to continue.", done: "Thank you. Returning to the start in {n}s." };
+    return fmt((S.lang === "en" ? en : bm)[key], { n: n });
+  }
+  function kioskReset() {
+    if (sending) return;
+    try { window.location.replace(window.location.href); } catch (e) { window.location.reload(); }
+  }
+  function kioskTick() {
+    var now = Date.now(), msg = "";
+    if (S.step === DONE) {
+      if (!KIOSK.doneAt) KIOSK.doneAt = now;
+      var left = KIOSK_DONE_RESET - Math.floor((now - KIOSK.doneAt) / 1000);
+      if (left <= 0) { kioskReset(); return; }
+      msg = kioskText("done", left);
+    } else if (S.step > 0) {
+      var idle = Math.floor((now - KIOSK.last) / 1000);
+      if (idle >= KIOSK_IDLE_RESET) { kioskReset(); return; }
+      if (idle >= KIOSK_IDLE_WARN) msg = kioskText("idle", KIOSK_IDLE_RESET - idle);
+    }
+    KIOSK.bar.textContent = msg;
+    KIOSK.bar.hidden = !msg;
+  }
+  function setupKiosk() {
+    if (KIOSK.on) return;
+    KIOSK.on = true;
+    document.documentElement.classList.add("kiosk");
+    $$("input, textarea").forEach(function (el) { el.setAttribute("autocomplete", "off"); el.setAttribute("autocorrect", "off"); });
+    var st = document.createElement("style");
+    st.textContent = ".kiosk-bar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 104px);transform:translateX(-50%);z-index:60;width:max-content;max-width:min(92vw,520px);padding:12px 18px;border-radius:14px;background:rgba(18,14,12,.95);border:1px solid var(--gold-soft);color:var(--text);font:500 .95rem/1.45 var(--font-body);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45)}.kiosk a[href]{pointer-events:none;text-decoration:none}";
+    document.head.appendChild(st);
+    KIOSK.bar = document.createElement("div");
+    KIOSK.bar.className = "kiosk-bar";
+    KIOSK.bar.hidden = true;
+    KIOSK.bar.setAttribute("role", "status");
+    document.body.appendChild(KIOSK.bar);
+    ["pointerdown", "touchstart", "keydown", "input"].forEach(function (ev) {
+      document.addEventListener(ev, function () {
+        KIOSK.last = Date.now();
+        if (S.step !== DONE && !KIOSK.bar.hidden) KIOSK.bar.hidden = true;
+      }, true);
+    });
+    KIOSK.timer = setInterval(kioskTick, 1000);
+  }
+
   /* ================= INIT ================= */
   function readParams(cb) {
     if (MODE === "gas" && google.script.url && google.script.url.getLocation) {
@@ -2794,6 +2855,7 @@ main::-webkit-scrollbar { display: none; }
       var b = findBranch(p.c || p.cawangan || p.branch);
       if (b) { S.branch = b; S.branchLocked = true; }
       if (String(p.lang || "").toLowerCase() === "en") S.lang = "en";
+      if (/^(ipad|kios|kiosk)$/i.test(String(p.mod || ""))) setupKiosk();
       paramsReady = true;
       groups.forEach(function (g) { g.sync(); });
       applyLang();
